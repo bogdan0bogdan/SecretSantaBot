@@ -10,7 +10,7 @@ logging.basicConfig(
 )
 
 # Ваш токен бота
-TOKEN = "7283926962:AAHWaGhZTOyHFs_gUf8KXT-IVyJH_4e1oIg"
+TOKEN = "ваш токен"
 
 def main():
     # Загружаем сохраненные данные
@@ -42,4 +42,5 @@ def main():
     application.run_polling()
 
 if __name__ == '__main__':
+
     main()
