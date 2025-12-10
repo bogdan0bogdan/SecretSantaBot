@@ -17,12 +17,39 @@ class Room:
         self.pairs = {}
         self.is_shuffled = False
     
-    def add_participant(self, user_id, username, wishes=""):
+    def add_participant(self, user_id, user_data, wishes=""):
+        """Добавляет участника с полной информацией"""
         self.participants[user_id] = {
-            'username': username,
+            'id': user_id,
+            'username': user_data.get('username', ''),
+            'first_name': user_data.get('first_name', ''),
+            'last_name': user_data.get('last_name', ''),
+            'full_name': self._get_full_name(user_data),
+            'display_name': self._get_display_name(user_data),
             'wishes': wishes[:MAX_WISHES_LENGTH] if wishes else "",
             'giftee': None
         }
+    
+    def _get_full_name(self, user_data):
+        """Полное имя пользователя"""
+        first = user_data.get('first_name', '')
+        last = user_data.get('last_name', '')
+        if first and last:
+            return f"{first} {last}"
+        elif first:
+            return first
+        elif last:
+            return last
+        else:
+            return ""
+    
+    def _get_display_name(self, user_data):
+        """Отображаемое имя (username или полное имя)"""
+        username = user_data.get('username', '')
+        if username:
+            return f"@{username}"
+        else:
+            return self._get_full_name(user_data) or f"ID: {user_data.get('id', '')}"
     
     def remove_participant(self, user_id):
         if user_id in self.participants:
@@ -125,4 +152,5 @@ def create_new_room(user_id, username):
     rooms[room_id] = room
     
     save_rooms()
+
     return room
