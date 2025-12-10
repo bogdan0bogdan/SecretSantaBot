@@ -228,28 +228,46 @@ async def list_participants(update: Update, context: ContextTypes.DEFAULT_TYPE):
     
     if is_admin:
         # Админ видит всех с пожеланиями
-        text = f"👥 Участники комнаты '{room.name}' ({len(room.participants)}):\n\n"
+        text = f"👥 *Участники комнаты '{room.name}' ({len(room.participants)}):*\n\n"
         
         for idx, (user_id, info) in enumerate(room.participants.items(), 1):
             is_admin_mark = "👑 " if user_id == room.admin_id else "👤 "
+            
+            # Отображаем имя пользователя
+            display_name = info['display_name']
+            if not display_name or display_name.startswith('ID:'):
+                display_name = f"👤 Пользователь {idx}"
+            
+            text += f"{idx}. {is_admin_mark}{display_name}\n"
+            
+            # Показываем дополнительную информацию для админа
+            if info['full_name'] and info['full_name'] != display_name:
+                text += f"   📛 Имя: {info['full_name']}\n"
+            
             has_wishes = "✅" if info['wishes'] else "❌"
-            text += f"{idx}. {is_admin_mark}@{info['username']}\n"
-            text += f"   Пожелания: {has_wishes}\n"
+            text += f"   📝 Пожелания: {has_wishes}\n"
+            
             if info['wishes']:
-                text += f"   📝 {info['wishes'][:50]}...\n"
+                text += f"   💬 {info['wishes'][:50]}...\n"
+            
             text += "\n"
     else:
         # Обычный участник видит только имена без пожеланий
-        text = f"👥 Участники комнаты '{room.name}' ({len(room.participants)}):\n\n"
+        text = f"👥 *Участники комнаты '{room.name}' ({len(room.participants)}):*\n\n"
         
         for idx, (user_id, info) in enumerate(room.participants.items(), 1):
             is_admin_mark = "👑 " if user_id == room.admin_id else "👤 "
-            text += f"{idx}. {is_admin_mark}@{info['username']}\n"
+            
+            # Отображаем имя пользователя
+            display_name = info['display_name']
+            if not display_name or display_name.startswith('ID:'):
+                # Скрываем ID для обычных пользователей
+                display_name = f"👤 Участник {idx}"
+            
+            text += f"{idx}. {is_admin_mark}{display_name}\n"
     
-    await query.edit_message_text(text, reply_markup=back_button(f"room_{room_id}"))
+    await query.edit_message_text(text, reply_markup=back_button(f"room_{room_id}"), parse_mode='Markdown')
     return ConversationHandler.END
-
-# ========== ЖЕРЕБЬЕВКА ==========
 
 # ========== ЖЕРЕБЬЕВКА ==========
 
@@ -509,13 +527,23 @@ async def my_pair(update: Update, context: ContextTypes.DEFAULT_TYPE):
     receiver_id = room.pairs[user.id]
     receiver = room.participants[receiver_id]
     
+    # Формируем отображаемое имя получателя
+    receiver_name = receiver['display_name']
+    if not receiver_name or receiver_name.startswith('ID:'):
+        receiver_name = receiver['full_name'] or f"Участник {list(room.participants.keys()).index(receiver_id) + 1}"
+    
     text = (
         f"🎁 *Ваша пара:*\n\n"
-        f"Вы дарите подарок: @{receiver['username']}\n\n"
-        f"*Пожелания получателя:*\n{receiver['wishes'] or 'Пожелания не указаны'}\n\n"
-        f"💰 *Бюджет:* {room.budget or 'Не указан'}\n"
-        f"📝 *Описание комнаты:* {room.description or 'Нет описания'}"
+        f"Вы дарите подарок: *{receiver_name}*\n\n"
     )
+    
+    # Добавляем дополнительную информацию, если есть
+    if receiver['username'] and not receiver_name.startswith('@'):
+        text += f"Username: @{receiver['username']}\n"
+    
+    text += f"\n*Пожелания получателя:*\n{receiver['wishes'] or 'Пожелания не указаны'}\n\n"
+    text += f"💰 *Бюджет:* {room.budget or 'Не указан'}\n"
+    text += f"📝 *Описание комнаты:* {room.description or 'Нет описания'}"
     
     await query.edit_message_text(text, reply_markup=back_button(f"room_{room_id}"), parse_mode='Markdown')
     return ConversationHandler.END
